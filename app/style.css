@@ -1,0 +1,397 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #07111d;
+  color: #e8f2ff;
+  font-family: "Samsung Sans", "DejaVu Sans", Arial, sans-serif;
+  font-size: 22px;
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus,
+input:focus,
+[tabindex]:focus {
+  outline: 4px solid #65d6ff;
+  outline-offset: 3px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 20% 0%, #123456 0%, #07111d 55%, #03070d 100%);
+}
+
+#topbar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 92px;
+  padding: 12px 36px;
+  background: rgba(3, 10, 19, 0.86);
+  border-bottom: 2px solid #173b5d;
+}
+
+.brand {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #7ee3ff;
+  margin-right: 48px;
+  white-space: nowrap;
+}
+
+#tabs {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+}
+
+.tab {
+  border: 2px solid transparent;
+  background: transparent;
+  color: #b6cce2;
+  padding: 14px 26px;
+  margin-right: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 24px;
+}
+
+.tab:hover,
+.tab.active {
+  color: #ffffff;
+  background: #123b5e;
+  border-color: #2b77aa;
+}
+
+.clock {
+  font-size: 22px;
+  color: #91afc9;
+  white-space: nowrap;
+  margin-left: 20px;
+}
+
+#view {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 30px 40px 34px 40px;
+}
+
+#statusbar {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 36px;
+  font-size: 18px;
+  color: #82a0ba;
+  background: rgba(3, 10, 19, 0.9);
+  border-top: 1px solid #14324e;
+}
+
+#netstatus {
+  color: #65d6ff;
+}
+
+.view-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.view-title {
+  margin: 0;
+  font-size: 38px;
+  line-height: 1.2;
+}
+
+.view-subtitle {
+  margin-top: 8px;
+  color: #91afc9;
+  font-size: 23px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.search-input {
+  width: 58%;
+  min-width: 420px;
+  padding: 16px 20px;
+  border: 2px solid #285b87;
+  border-radius: 12px;
+  background: #0b1e31;
+  color: #f2f9ff;
+  font-size: 26px;
+}
+
+.search-input:focus {
+  border-color: #65d6ff;
+}
+
+.primary-btn,
+.secondary-btn {
+  border: 2px solid #2d78ad;
+  background: #123d60;
+  color: #f2f9ff;
+  padding: 15px 26px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 24px;
+  margin-left: 12px;
+}
+
+.secondary-btn {
+  background: #0b2237;
+  border-color: #28547b;
+}
+
+.primary-btn:hover,
+.secondary-btn:hover {
+  background: #18527f;
+}
+
+.hint-text {
+  color: #9ebbd4;
+  font-size: 21px;
+  margin: 8px 0 20px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-gap: 22px;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 2px solid #1c4568;
+  border-radius: 16px;
+  background: rgba(10, 28, 47, 0.94);
+  padding: 22px 24px;
+  cursor: pointer;
+  min-height: 150px;
+}
+
+.card:hover,
+.card:focus {
+  background: #12395b;
+  border-color: #65d6ff;
+}
+
+.card-title {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+.card-meta {
+  color: #93b5d1;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.card-badge {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #1c5c87;
+  color: #dff5ff;
+  font-size: 18px;
+}
+
+.card-badge.live {
+  background: #9f1d2d;
+  color: #ffffff;
+}
+
+.card-badge.done {
+  background: #1d6b4b;
+  color: #e4fff4;
+}
+
+.card-progress {
+  margin-top: 14px;
+  height: 8px;
+  border-radius: 5px;
+  background: #16344d;
+  overflow: hidden;
+}
+
+.card-progress-fill {
+  height: 100%;
+  background: #65d6ff;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.list .card {
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.player {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 100;
+  background: #000000;
+}
+
+#playerVideo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  object-fit: contain;
+}
+
+.player-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.0) 28%, rgba(0,0,0,0.0) 68%, rgba(0,0,0,0.82) 100%);
+  opacity: 1;
+  transition: opacity 0.25s linear;
+  pointer-events: none;
+}
+
+.player-overlay.overlay-hidden {
+  opacity: 0;
+}
+
+.player-head {
+  padding: 30px 40px 0 40px;
+}
+
+.player-title {
+  font-size: 34px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px #000000;
+}
+
+.player-subtitle {
+  margin-top: 8px;
+  font-size: 22px;
+  color: #c1d8ec;
+  text-shadow: 0 2px 6px #000000;
+}
+
+.player-center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-notice {
+  padding: 12px 26px;
+  border-radius: 12px;
+  background: rgba(5, 18, 30, 0.86);
+  color: #f2fbff;
+  font-size: 25px;
+  text-align: center;
+  max-width: 80%;
+}
+
+.spinner {
+  width: 54px;
+  height: 54px;
+  border: 6px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #65d6ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 18px;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.player-foot {
+  padding: 0 40px 28px 40px;
+}
+
+.player-progress {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.22);
+  overflow: hidden;
+}
+
+#playerProgressFill {
+  height: 100%;
+  width: 0%;
+  background: #65d6ff;
+}
+
+.player-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  color: #d9e9f7;
+  font-size: 20px;
+  text-shadow: 0 2px 4px #000000;
+}
+
+.score-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.score-row .card {
+  width: 47%;
+  margin-right: 16px;
+  margin-bottom: 16px;
+  min-height: 0;
+}
+
+.empty-state {
+  padding: 30px 0;
+  color: #9ebbd4;
+  font-size: 24px;
+}

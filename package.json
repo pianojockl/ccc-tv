@@ -1,0 +1,24 @@
+{
+  "name": "ccc-tv",
+  "version": "0.1.0",
+  "description": "CCC TV — TizenBrew app module for media.ccc.de live streams and recordings with watch history and resume",
+  "appName": "CCC TV",
+  "packageType": "app",
+  "appPath": "app/index.html",
+  "keys": [
+    "MediaPlayPause",
+    "MediaPlay",
+    "MediaPause",
+    "MediaStop",
+    "MediaFastForward",
+    "MediaRewind",
+    "MediaTrackNext",
+    "MediaTrackPrevious"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pianojockl/ccc-tv.git"
+  },
+  "homepage": "https://github.com/pianojockl/ccc-tv#readme"
+}
