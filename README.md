@@ -3,7 +3,7 @@
 Ein TizenBrew-App-Modul für media.ccc.de: Live-Streams, Aufzeichnungen, Suche,
 Verlauf und Weiterschauen an der zuletzt gesehenen Stelle.
 
-**Status:** ongoing — v0.1.0, am 2026-12-27 im lokalen Chromium 159 getestet;
+**Status:** ongoing — v0.2.0, am 2026-12-27 im lokalen Chromium 159 getestet;
 auf dem Samsung-TV noch zu prüfen (insbesondere HLS-Wiedergabe und
 Remote-Tasten).
 
@@ -24,10 +24,13 @@ Remote-Tasten).
 
 - **Live:** findet die aktuelle Streaming-Konferenz über
   `streaming.media.ccc.de`, listet die Rooms und spielt den jeweiligen
-  HLS-Stream (`cdn.c3voc.de/hls/<stream>/native_hd.m3u8`).
+  HLS-Stream (`cdn.c3voc.de/hls/<stream>/native_hd.m3u8`); „Aktualisieren“
+  lädt die Room-Liste neu.
 - **Suche:** Volltextsuche über `media.ccc.de/public/events/search?q=…`.
 - **Neueste:** die zuletzt veröffentlichten Aufzeichnungen
-  (`/public/events/recent`, 100 Einträge pro Seite), mit „Mehr laden“.
+  (`/public/events/recent`, 100 Einträge pro Seite), mit „Mehr laden“ und
+  „Aktualisieren“ (lädt Seite 1 neu; die bisherige Liste bleibt bis zur
+  Antwort sichtbar).
 - **Event-Detail:** Video-Aufzeichnungen nach Sprache/Qualität; direkte
   MP4-Wiedergabe über `<video>`.
 - **Verlauf:** localStorage unter `ccc-tv.history.v1` (maximal 150 Einträge).
@@ -54,8 +57,8 @@ TizenBrew über jsDelivr geladen.
 3. Modul starten; TizenBrew 2.0.5 und TizenTube 1.15.2 laufen auf dem TV
    bereits.
 
-Bei jsDelivr-Caching nach Änderungen ggf. einen Tag/Branch anhängen
-(`pianojockl/ccc-tv@main` oder `@v0.1.0`) oder die Cache-Leerung abwarten.
+Bei jsDelivr-Caching nach Änderungen ggf. einen Branch/Tag/Commit anhängen
+(`pianojockl/ccc-tv@main`) oder die Cache-Leerung abwarten.
 Für eine stabile Veröffentlichung kann daraus später ein npm-Paket werden
 (`NPM-Modul hinzufügen`); für die Entwicklung reicht das GitHub-Modul.
 
@@ -90,6 +93,10 @@ CCC-Endpunkte):
 - Fokus: Start auf der ersten Live-Karte, Pfeil rechts wechselt zur nächsten,
   Enter öffnet den Player, Zurück schließt ihn und setzt den Fokus auf eine
   Karte zurück; Tab-Wechsel per Enter funktioniert.
+- Refresh: In „Neueste“ bleibt die Liste während des Ladens sichtbar
+  („Aktualisiere …“), die neue Antwort ersetzt sie danach und der Fokus
+  landet auf der ersten Karte; die Live-Liste lädt per „Aktualisieren“ neu
+  (10 Rooms).
 - `node --check app/app.js` und `npx --yes es-check@7 es2017 app/app.js
   app/hls.min.js`: keine Syntaxfehler (ES2017-kompatibel).
 

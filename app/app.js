@@ -29,7 +29,7 @@
     view: "live",
     eventReturnView: "search",
     live: { loaded: false, loading: false, error: null, conference: "", title: "", rooms: [] },
-    recent: { loaded: false, loading: false, error: null, items: [], page: 1, hasMore: false },
+    recent: { loaded: false, loading: false, refreshing: false, error: null, items: [], page: 1, hasMore: false },
     search: { query: "", submitted: false, loading: false, error: null, items: [] },
     event: { loading: false, error: null, slug: "", data: null }
   };
@@ -367,14 +367,17 @@
         '</button>';
     }).join("");
     viewEl.innerHTML = '<div class="view-head"><div><h1 class="view-title">Live-Streams</h1>' +
-      '<div class="view-subtitle">' + esc(live.title || live.conference) + ' · ' + live.rooms.length + ' Streams</div></div></div>' +
+      '<div class="view-subtitle">' + esc(live.title || live.conference) + ' · ' + live.rooms.length + ' Streams</div></div>' +
+      '<button type="button" class="secondary-btn" data-action="refresh-live">Aktualisieren</button></div>' +
       '<div class="grid">' + cards + '</div>';
   }
 
-  function loadRecent(page) {
+  function loadRecent(page, isRefresh) {
+    var keepItems = page === 1 && !!isRefresh && state.recent.items.length > 0;
     state.recent.loading = true;
+    state.recent.refreshing = page === 1 && !!isRefresh;
     state.recent.error = null;
-    if (page === 1) {
+    if (page === 1 && !keepItems) {
       state.recent.items = [];
       state.recent.loaded = true;
     }
@@ -386,11 +389,13 @@
       state.recent.page = page;
       state.recent.hasMore = events.length === 100;
       state.recent.loading = false;
+      state.recent.refreshing = false;
       state.recent.loaded = true;
       renderCurrent();
       focusFirst();
     }).catch(function (err) {
       state.recent.loading = false;
+      state.recent.refreshing = false;
       state.recent.loaded = true;
       state.recent.error = String(err && err.message ? err.message : err);
       renderCurrent();
@@ -401,8 +406,14 @@
   function renderRecent() {
     var recent = state.recent;
     setStatusHint("Pfeiltasten: Navigieren · OK: Öffnen · Zurück: Bereich wechseln");
+    var refreshBtn = "";
+    if (!recent.error && !(recent.loading && !recent.items.length)) {
+      refreshBtn = '<button type="button" class="secondary-btn" data-action="refresh-recent">' +
+        (recent.refreshing ? "Aktualisiere …" : "Aktualisieren") + '</button>';
+    }
     var header = '<div class="view-head"><div><h1 class="view-title">Neueste Aufzeichnungen</h1>' +
-      '<div class="view-subtitle">Aktuelle Veröffentlichungen auf media.ccc.de</div></div></div>';
+      '<div class="view-subtitle">Aktuelle Veröffentlichungen auf media.ccc.de</div></div>' +
+      refreshBtn + '</div>';
     if (recent.loading && !recent.items.length) {
       viewEl.innerHTML = header + '<div class="empty-state">Lade Aufzeichnungen …</div>';
       return;
@@ -418,10 +429,11 @@
     }
     var cards = recent.items.map(eventCardHtml).join("");
     var more = "";
-    if (recent.hasMore) {
+    if (recent.loading && !recent.refreshing) {
+      more = '<div class="empty-state">Lade weitere …</div>';
+    } else if (recent.hasMore && !recent.loading) {
       more = '<button type="button" class="primary-btn" data-action="more-recent">Mehr laden</button>';
     }
-    if (recent.loading) more = '<div class="empty-state">Lade weitere …</div>';
     viewEl.innerHTML = header + '<div class="list">' + cards + '</div>' + more;
   }
 
@@ -1031,12 +1043,14 @@
       openEvent(target.getAttribute("data-slug"));
     } else if (action === "back-event") {
       backFromEvent();
-    } else if (action === "retry-live") {
-      loadLive();
+    } else if (action === "retry-live" || action === "refresh-live") {
+      if (!state.live.loading) loadLive();
     } else if (action === "retry-recent") {
-      loadRecent(1);
+      if (!state.recent.loading) loadRecent(1);
+    } else if (action === "refresh-recent") {
+      if (!state.recent.loading) loadRecent(1, true);
     } else if (action === "more-recent") {
-      loadRecent((state.recent.page || 1) + 1);
+      if (!state.recent.loading) loadRecent((state.recent.page || 1) + 1);
     } else if (action === "play-live") {
       openPlayer({
         live: true,
