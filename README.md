@@ -3,7 +3,7 @@
 Ein TizenBrew-App-Modul für media.ccc.de: Live-Streams, Aufzeichnungen, Suche,
 Verlauf und Weiterschauen an der zuletzt gesehenen Stelle.
 
-**Status:** ongoing — v0.2.0, am 2026-12-27 im lokalen Chromium 159 getestet;
+**Status:** ongoing — v0.3.0, am 2026-12-28 im lokalen Chromium 159 getestet;
 auf dem Samsung-TV noch zu prüfen (insbesondere HLS-Wiedergabe und
 Remote-Tasten).
 
@@ -30,7 +30,18 @@ Remote-Tasten).
 - **Neueste:** die zuletzt veröffentlichten Aufzeichnungen
   (`/public/events/recent`, 100 Einträge pro Seite), mit „Mehr laden“ und
   „Aktualisieren“ (lädt Seite 1 neu; die bisherige Liste bleibt bis zur
-  Antwort sichtbar).
+  Antwort sichtbar). Über „Veranstaltung“ lässt sich eine der 30 zuletzt
+  aktiven Veranstaltungen aus `/public/conferences/recent` auswählen (z. B.
+  40C3); dann kommt die vollständige Event-Liste aus
+  `/public/conferences/<slug>` ohne „Mehr laden“. Sortierung: „Neueste“ und
+  „Älteste“ nach Vortragsdatum (`date`), „A–Z“ nach Titel.
+- **Datum, Uhrzeit und Saal:** Karten in „Neueste“ und Suche sowie die
+  Event-Detailansicht zeigen den Vortragsbeginn aus `date` (z. B.
+  `27.12.2026, 11:00`) und – wo erkennbar – den Saal (z. B.
+  `Saal: access`). Bei 40C3 kommen die Räume aus den Room-Tags
+  (`access`, `distribute`, `fork`, `inspect`, `modify`) bzw. der
+  Streaming-Raumliste; bei anderen Konferenzen ist der Saal Best-Effort aus
+  den Tags.
 - **Event-Detail:** Video-Aufzeichnungen nach Sprache/Qualität; direkte
   MP4-Wiedergabe über `<video>`.
 - **Verlauf:** localStorage unter `ccc-tv.history.v1` (maximal 150 Einträge).
@@ -77,8 +88,8 @@ das gebündelte hls.js abgespielt (falls der Browser H.264/AAC unterstützt).
 
 ## Getestet
 
-Am 2026-12-27 in Chromium 159 (headless, Fenster 1920×1080, gegen die echten
-CCC-Endpunkte):
+Am 2026-12-27/28 in Chromium 159 (headless, Fenster 1920×1080, gegen die
+echten CCC-Endpunkte):
 
 - Live-Ansicht: 10 Rooms der 40C3, HLS-Wiedergabe eines Streams mit
   1920×1080, `currentTime` läuft.
@@ -97,6 +108,16 @@ CCC-Endpunkte):
   („Aktualisiere …“), die neue Antwort ersetzt sie danach und der Fokus
   landet auf der ersten Karte; die Live-Liste lädt per „Aktualisieren“ neu
   (10 Rooms).
+- Veranstaltung/Sortierung: „Veranstaltung“ öffnet die Auswahl mit „Alle“ und
+  30 Veranstaltungen (40C3 an zweiter Stelle); 40C3 liefert 40 Videos, alle
+  mit Vortragsdatum/-uhrzeit und Saal. „Neueste“, „Älteste“ und „A–Z“ sortieren
+  korrekt; Filter, Sortierung und Fokus bleiben beim Öffnen eines Events,
+  Zurückgehen und Aktualisieren erhalten. „Aktualisieren“ ruft bei 40C3
+  `/public/conferences/40c3` erneut ab.
+- Metadaten: Karten in „Neueste“ und Suche sowie Event-Detail zeigen
+  `TT.MM.JJJJ, HH:MM · Saal: …`; bei 40C3 hatten alle 40 Karten einen Saal,
+  in der allgemeinen „Neueste“-Liste vom 2026-12-28 89 von 100 (andere
+  Konferenzen sind Best-Effort).
 - `node --check app/app.js` und `npx --yes es-check@7 es2017 app/app.js
   app/hls.min.js`: keine Syntaxfehler (ES2017-kompatibel).
 
@@ -120,6 +141,14 @@ Fernbedienungstasten (insbesondere Zurück und Media-Tasten) und Persistenz von
 - Aufzeichnungen: `media.ccc.de/public/events/<slug>` liefert `recordings`;
   es werden `video/mp4`-Einträge angeboten, `deu` vor `eng` sortiert, danach
   höhere Auflösung zuerst. hls.js wird nur für Live-HLS geladen.
+- Sortierung und Saal: Die öffentliche API ignoriert `sort`-Parameter; die
+  Sortierung erfolgt daher in der App. Ein strukturiertes Room-Feld gibt es
+  weder im JSON noch im GraphQL; der Saal wird aus `tags` abgeleitet (bei 40C3
+  zuverlässig über die bekannten Room-Slugs, sonst über Ortsschlüsselwörter
+  oder eindeutige Kandidaten). Fehlt ein eindeutiger Saal, wird nichts
+  angezeigt statt zu raten.
+- Bei „Alle“ bezieht sich die Sortierung auf die geladenen Einträge; bei
+  einer ausgewählten Veranstaltung auf deren vollständige Event-Liste.
 - HLS-Fallback: Falls hls.js nicht unterstützt wird oder einen fatalen Fehler
   meldet, versucht der Player native HLS-Wiedergabe (`canPlayType`).
 - Verlauf: `localStorage` ist im TizenBrew-WebView normalerweise persistent;
@@ -134,7 +163,9 @@ Fernbedienungstasten (insbesondere Zurück und Media-Tasten) und Persistenz von
   (insbesondere Zurück und Media-Tasten), Fokus-Navigation und Verlauf über
   einen TizenBrew-Neustart.
 - Optional: Live-Sendung mit aktuellem Talk aus dem Schedule-XML anreichern;
-  Favoriten; Löschen einzelner Verlaufseinträge; Audio-only-Aufzeichnungen.
+  Saal auch bei weiteren Konferenzen flächendeckend über Schedule-XML
+  ermitteln; Favoriten; Löschen einzelner Verlaufseinträge;
+  Audio-only-Aufzeichnungen.
 - Optional: npm-Veröffentlichung statt GitHub-Modul.
 
 ## Quellen

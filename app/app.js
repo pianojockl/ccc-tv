@@ -29,10 +29,18 @@
     view: "live",
     eventReturnView: "search",
     live: { loaded: false, loading: false, error: null, conference: "", title: "", rooms: [] },
-    recent: { loaded: false, loading: false, refreshing: false, error: null, items: [], page: 1, hasMore: false },
+    recent: { loaded: false, loading: false, refreshing: false, error: null, items: [], page: 1, hasMore: false, filterSlug: "", filterTitle: "", sort: "newest" },
+    conferences: { loaded: false, loading: false, error: null, items: [] },
     search: { query: "", submitted: false, loading: false, error: null, items: [] },
     event: { loading: false, error: null, slug: "", data: null }
   };
+
+  var KNOWN_ROOM_SLUGS = [
+    "access", "distribute", "fork", "inspect", "modify",
+    "sendezentrum", "c3lounge", "infobeamer", "chaos-mauldasch",
+    "critical-decentralisation-cluster", "cdc"
+  ];
+  var ROOM_TAG_RE = /(saal|raum|hörsaal|hoersaal|hall|glashalle|galerie|gallerie|bühne|buehne|stage|room|venue|upstairs)/i;
 
   var player = {
     open: false,
@@ -69,6 +77,14 @@
     var d = new Date(Number(ts) || 0);
     if (isNaN(d.getTime())) return "";
     return fmtDate(d.toISOString()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  function fmtTalkDateTime(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace("T", " ");
+    return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + "." + d.getFullYear() +
+      ", " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
   }
 
   function esc(value) {
@@ -190,7 +206,9 @@
   }
 
   function updateTabs() {
-    var activeView = state.view === "event" ? state.eventReturnView : state.view;
+    var activeView = state.view;
+    if (activeView === "event") activeView = state.eventReturnView;
+    else if (activeView === "conferences") activeView = "recent";
     var tabs = tabsEl.querySelectorAll(".tab");
     Array.prototype.forEach.call(tabs, function (tab) {
       if (tab.getAttribute("data-view") === activeView) tab.classList.add("active");
@@ -239,33 +257,98 @@
     }, 30);
   }
 
+  function focusSelector(selector) {
+    window.setTimeout(function () {
+      if (player.open) return;
+      var target = document.querySelector(selector);
+      if (target && target.offsetParent !== null) target.focus();
+      else focusFirst();
+    }, 30);
+  }
+
   function renderCurrent() {
     if (state.view === "live") renderLive();
     else if (state.view === "recent") renderRecent();
+    else if (state.view === "conferences") renderConferences();
     else if (state.view === "search") renderSearch();
     else if (state.view === "history") renderHistory();
     else if (state.view === "event") renderEvent();
   }
 
+  function conferenceSlugFromEvent(ev) {
+    var url = (ev && ev.conference_url) ? String(ev.conference_url) : "";
+    if (!url) return "";
+    var clean = url.replace(/\/+$/, "");
+    var idx = clean.lastIndexOf("/");
+    return idx >= 0 ? clean.slice(idx + 1) : clean;
+  }
+
+  function eventRoom(ev) {
+    var tags = (ev && ev.tags && ev.tags.length) ? ev.tags : [];
+    if (!tags.length) return "";
+    var i, tag, lower;
+    var liveConf = state.live ? state.live.conference : "";
+    var confSlug = conferenceSlugFromEvent(ev);
+    if (state.live && state.live.rooms && state.live.rooms.length && (!confSlug || confSlug === liveConf)) {
+      for (i = 0; i < tags.length; i++) {
+        lower = String(tags[i]).toLowerCase();
+        for (var r = 0; r < state.live.rooms.length; r++) {
+          var room = state.live.rooms[r];
+          if (String(room.slug).toLowerCase() === lower || String(room.title).toLowerCase() === lower) {
+            return room.title || room.slug;
+          }
+        }
+      }
+    }
+    for (i = 0; i < tags.length; i++) {
+      tag = String(tags[i] || "");
+      lower = tag.toLowerCase();
+      if (KNOWN_ROOM_SLUGS.indexOf(lower) !== -1) return tag;
+    }
+    for (i = 0; i < tags.length; i++) {
+      tag = String(tags[i] || "");
+      if (ROOM_TAG_RE.test(tag)) return tag;
+    }
+    var candidates = [];
+    var acronym = confSlug.toLowerCase();
+    for (i = 3; i < tags.length; i++) {
+      tag = String(tags[i] || "");
+      lower = tag.toLowerCase();
+      if (!tag) continue;
+      if (/^\d{4}$/.test(tag)) continue;
+      if (/^day\s+\d+$/i.test(tag)) continue;
+      if (lower === acronym) continue;
+      if (acronym && lower.indexOf(acronym + "-") === 0) continue;
+      if (/^[a-z0-9_-]+-(deu|eng|fra|spa|ita|por|pol|rus|nld|jpn|zho|tur|ces|slk|swe|nor|dan|fin)$/i.test(tag)) continue;
+      candidates.push(tag);
+    }
+    if (candidates.length === 1) return candidates[0];
+    return "";
+  }
+
   function eventSummary(ev) {
     var parts = [];
-    if (ev.date) parts.push(fmtDate(ev.date));
-    if (ev.conference_title) parts.push(ev.conference_title);
+    var when = fmtTalkDateTime(ev.date) || fmtDate(ev.release_date);
+    if (when) parts.push(when);
+    var room = eventRoom(ev);
+    if (room) parts.push("Saal: " + room);
     return parts.join(" · ");
   }
 
   function eventCardHtml(ev) {
-    var summary = getEventHistorySummary(ev.slug);
+    var hist = getEventHistorySummary(ev.slug);
     var badge = "";
-    if (summary) {
-      if (summary.completed) badge = '<div class="card-badge done">Gesehen</div>';
-      else if (summary.position > 0) badge = '<div class="card-badge">' + esc(historySummary(summary)) + '</div>';
+    if (hist) {
+      if (hist.completed) badge = '<div class="card-badge done">Gesehen</div>';
+      else if (hist.position > 0) badge = '<div class="card-badge">' + esc(historySummary(hist)) + '</div>';
       else badge = '<div class="card-badge">In Verlauf</div>';
     }
     var title = ev.title || ev.slug || "Ohne Titel";
+    var metaLine = eventSummary(ev);
     return '<button type="button" class="card" data-action="open-event" data-slug="' + esc(ev.slug) + '">' +
       '<div class="card-title">' + esc(title) + '</div>' +
-      '<div class="card-meta">' + esc(eventSummary(ev)) + '</div>' +
+      (metaLine ? '<div class="card-meta">' + esc(metaLine) + '</div>' : '') +
+      (ev.conference_title ? '<div class="card-meta">' + esc(ev.conference_title) + '</div>' : '') +
       badge +
       '</button>';
   }
@@ -403,6 +486,165 @@
     });
   }
 
+  function loadConferenceEvents(slug, isRefresh) {
+    var keepItems = !!isRefresh && state.recent.items.length > 0;
+    state.recent.loading = true;
+    state.recent.refreshing = !!isRefresh;
+    state.recent.error = null;
+    state.recent.page = 1;
+    state.recent.hasMore = false;
+    state.recent.loaded = true;
+    if (!keepItems) state.recent.items = [];
+    renderRecent();
+    fetchJson(API + "/public/conferences/" + encodeURIComponent(slug)).then(function (data) {
+      state.recent.items = data.events || [];
+      state.recent.filterTitle = data.title || state.recent.filterTitle || slug;
+      state.recent.loading = false;
+      state.recent.refreshing = false;
+      state.recent.loaded = true;
+      renderCurrent();
+      focusFirst();
+    }).catch(function (err) {
+      state.recent.loading = false;
+      state.recent.refreshing = false;
+      state.recent.loaded = true;
+      state.recent.error = String(err && err.message ? err.message : err);
+      renderCurrent();
+      focusFirst();
+    });
+  }
+
+  function refreshRecent() {
+    if (state.recent.loading) return;
+    if (state.recent.filterSlug) loadConferenceEvents(state.recent.filterSlug, true);
+    else loadRecent(1, true);
+  }
+
+  function retryRecent() {
+    if (state.recent.loading) return;
+    if (state.recent.filterSlug) loadConferenceEvents(state.recent.filterSlug, false);
+    else loadRecent(1, false);
+  }
+
+  function eventTime(ev) {
+    var t = Date.parse(ev && ev.date ? ev.date : "");
+    return isNaN(t) ? 0 : t;
+  }
+
+  function sortRecentItems(items, sort) {
+    var arr = items.slice();
+    if (sort === "title") {
+      arr.sort(function (a, b) {
+        var la = String((a && (a.title || a.slug)) || "").toLowerCase();
+        var lb = String((b && (b.title || b.slug)) || "").toLowerCase();
+        try {
+          return la.localeCompare(lb, "de", { sensitivity: "base" });
+        } catch (e) {
+          return la < lb ? -1 : (la > lb ? 1 : 0);
+        }
+      });
+    } else if (sort === "oldest") {
+      arr.sort(function (a, b) { return eventTime(a) - eventTime(b); });
+    } else {
+      arr.sort(function (a, b) { return eventTime(b) - eventTime(a); });
+    }
+    return arr;
+  }
+
+  function setRecentSort(sort) {
+    if (["newest", "oldest", "title"].indexOf(sort) === -1) return;
+    state.recent.sort = sort;
+    renderRecent();
+    focusSelector('[data-action="set-sort"][data-sort="' + sort + '"]');
+  }
+
+  function loadConferences() {
+    state.conferences.loading = true;
+    state.conferences.error = null;
+    renderConferences();
+    fetchJson(API + "/public/conferences/recent?limit=100").then(function (data) {
+      state.conferences.items = data.conferences || [];
+      state.conferences.loading = false;
+      state.conferences.loaded = true;
+      renderConferences();
+      focusFirst();
+    }).catch(function (err) {
+      state.conferences.loading = false;
+      state.conferences.loaded = true;
+      state.conferences.error = String(err && err.message ? err.message : err);
+      renderConferences();
+      focusFirst();
+    });
+  }
+
+  function openConferencePicker() {
+    state.view = "conferences";
+    updateTabs();
+    if (!state.conferences.loaded && !state.conferences.loading) loadConferences();
+    else {
+      renderConferences();
+      focusFirst();
+    }
+  }
+
+  function backFromConferences() {
+    state.view = "recent";
+    updateTabs();
+    renderCurrent();
+    focusFirst();
+  }
+
+  function selectConference(slug, title) {
+    state.view = "recent";
+    state.recent.filterSlug = slug || "";
+    state.recent.filterTitle = slug ? (title || slug) : "";
+    updateTabs();
+    if (slug) loadConferenceEvents(slug, false);
+    else loadRecent(1, false);
+  }
+
+  function renderConferences() {
+    var conf = state.conferences;
+    setStatusHint("Pfeiltasten: Navigieren · OK: Auswählen · Zurück: Zurück zur Liste");
+    var html = '<div class="toolbar"><button type="button" class="secondary-btn" data-action="back-conferences">Zurück</button></div>' +
+      '<div class="view-head"><div><h1 class="view-title">Veranstaltung wählen</h1>' +
+      '<div class="view-subtitle">Neueste Veranstaltungen auf media.ccc.de</div></div></div>';
+    if (conf.loading && !conf.items.length) {
+      html += '<div class="empty-state">Lade Veranstaltungen …</div>';
+      viewEl.innerHTML = html;
+      return;
+    }
+    if (conf.error) {
+      html += '<div class="empty-state">Veranstaltungen konnten nicht geladen werden: ' + esc(conf.error) + '</div>' +
+        '<button type="button" class="primary-btn focus-default" data-action="retry-conferences">Erneut versuchen</button>';
+      viewEl.innerHTML = html;
+      return;
+    }
+    var current = state.recent.filterSlug || "";
+    var cards = '<button type="button" class="card' + (current === "" ? ' selected' : '') + '" ' +
+      'data-action="select-conference" data-slug="" data-title="Alle Veranstaltungen">' +
+      '<div class="card-title">Alle Veranstaltungen</div>' +
+      '<div class="card-meta">Die neuesten Aufzeichnungen aller Veranstaltungen</div>' +
+      (current === "" ? '<div class="card-badge done">Ausgewählt</div>' : '') +
+      '</button>';
+    conf.items.forEach(function (item) {
+      var slug = "";
+      if (item && item.url) {
+        var clean = String(item.url).replace(/\/+$/, "");
+        slug = clean.slice(clean.lastIndexOf("/") + 1);
+      }
+      if (!slug && item && item.slug) slug = String(item.slug).split("/").pop();
+      if (!slug) return;
+      var title = (item && item.title) || slug;
+      cards += '<button type="button" class="card' + (current === slug ? ' selected' : '') + '" ' +
+        'data-action="select-conference" data-slug="' + esc(slug) + '" data-title="' + esc(title) + '">' +
+        '<div class="card-title">' + esc(title) + '</div>' +
+        (current === slug ? '<div class="card-badge done">Ausgewählt</div>' : '') +
+        '</button>';
+    });
+    viewEl.innerHTML = html + '<div class="list">' + cards + '</div>';
+  }
+
   function renderRecent() {
     var recent = state.recent;
     setStatusHint("Pfeiltasten: Navigieren · OK: Öffnen · Zurück: Bereich wechseln");
@@ -411,30 +653,50 @@
       refreshBtn = '<button type="button" class="secondary-btn" data-action="refresh-recent">' +
         (recent.refreshing ? "Aktualisiere …" : "Aktualisieren") + '</button>';
     }
+    var subtitle = "Aktuelle Veröffentlichungen auf media.ccc.de";
+    if (recent.filterSlug) {
+      subtitle = (recent.filterTitle || recent.filterSlug) +
+        (recent.items.length ? " · " + recent.items.length + " Videos" : "");
+    }
     var header = '<div class="view-head"><div><h1 class="view-title">Neueste Aufzeichnungen</h1>' +
-      '<div class="view-subtitle">Aktuelle Veröffentlichungen auf media.ccc.de</div></div>' +
+      '<div class="view-subtitle">' + esc(subtitle) + '</div></div>' +
       refreshBtn + '</div>';
+    var controls = "";
+    if (!(recent.loading && !recent.items.length)) {
+      var filterLabel = recent.filterSlug ? (recent.filterTitle || recent.filterSlug) : "Alle";
+      var sorts = [["newest", "Neueste"], ["oldest", "Älteste"], ["title", "A–Z"]];
+      var sortBtns = sorts.map(function (item) {
+        return '<button type="button" class="sort-btn' + (recent.sort === item[0] ? ' active' : '') + '" ' +
+          'data-action="set-sort" data-sort="' + item[0] + '">' + item[1] + '</button>';
+      }).join("");
+      controls = '<div class="recent-controls">' +
+        '<button type="button" class="filter-btn" data-action="open-conferences">Veranstaltung: ' +
+        esc(filterLabel) + ' ▾</button>' +
+        '<div class="sort-group">' + sortBtns + '</div>' +
+        '</div>';
+    }
     if (recent.loading && !recent.items.length) {
       viewEl.innerHTML = header + '<div class="empty-state">Lade Aufzeichnungen …</div>';
       return;
     }
     if (recent.error) {
-      viewEl.innerHTML = header + '<div class="empty-state">Fehler: ' + esc(recent.error) + '</div>' +
+      viewEl.innerHTML = header + controls + '<div class="empty-state">Fehler: ' + esc(recent.error) + '</div>' +
         '<button type="button" class="primary-btn focus-default" data-action="retry-recent">Erneut versuchen</button>';
       return;
     }
     if (!recent.items.length) {
-      viewEl.innerHTML = header + '<div class="empty-state">Keine Einträge gefunden.</div>';
+      viewEl.innerHTML = header + controls + '<div class="empty-state">Keine Einträge gefunden.</div>';
       return;
     }
-    var cards = recent.items.map(eventCardHtml).join("");
+    var sortedItems = sortRecentItems(recent.items, recent.sort);
+    var cards = sortedItems.map(eventCardHtml).join("");
     var more = "";
     if (recent.loading && !recent.refreshing) {
       more = '<div class="empty-state">Lade weitere …</div>';
-    } else if (recent.hasMore && !recent.loading) {
+    } else if (!recent.filterSlug && recent.hasMore && !recent.loading) {
       more = '<button type="button" class="primary-btn" data-action="more-recent">Mehr laden</button>';
     }
-    viewEl.innerHTML = header + '<div class="list">' + cards + '</div>' + more;
+    viewEl.innerHTML = header + controls + '<div class="list">' + cards + '</div>' + more;
   }
 
   function renderSearch() {
@@ -598,7 +860,10 @@
     var data = ev.data;
     var recs = eventRecordings(data);
     var meta = [];
-    if (data.date) meta.push(fmtDate(data.date));
+    var talkWhen = fmtTalkDateTime(data.date) || fmtDate(data.release_date);
+    if (talkWhen) meta.push(talkWhen);
+    var room = eventRoom(data);
+    if (room) meta.push("Saal: " + room);
     if (data.conference_title) meta.push(data.conference_title);
     if (data.persons && data.persons.length) meta.push(data.persons.join(", "));
     if (data.length) meta.push(fmtTime(data.length));
@@ -1024,6 +1289,9 @@
       if (state.view === "event") {
         ev.preventDefault();
         backFromEvent();
+      } else if (state.view === "conferences") {
+        ev.preventDefault();
+        backFromConferences();
       } else if (state.view !== "live") {
         ev.preventDefault();
         setView("live");
@@ -1046,11 +1314,21 @@
     } else if (action === "retry-live" || action === "refresh-live") {
       if (!state.live.loading) loadLive();
     } else if (action === "retry-recent") {
-      if (!state.recent.loading) loadRecent(1);
+      retryRecent();
     } else if (action === "refresh-recent") {
-      if (!state.recent.loading) loadRecent(1, true);
+      refreshRecent();
     } else if (action === "more-recent") {
-      if (!state.recent.loading) loadRecent((state.recent.page || 1) + 1);
+      if (!state.recent.loading && !state.recent.filterSlug) loadRecent((state.recent.page || 1) + 1);
+    } else if (action === "set-sort") {
+      setRecentSort(target.getAttribute("data-sort"));
+    } else if (action === "open-conferences") {
+      openConferencePicker();
+    } else if (action === "back-conferences") {
+      backFromConferences();
+    } else if (action === "select-conference") {
+      selectConference(target.getAttribute("data-slug") || "", target.getAttribute("data-title") || "");
+    } else if (action === "retry-conferences") {
+      if (!state.conferences.loading) loadConferences();
     } else if (action === "play-live") {
       openPlayer({
         live: true,

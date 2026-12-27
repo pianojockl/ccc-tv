@@ -1,6 +1,6 @@
 {
   "name": "ccc-tv",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "CCC TV — TizenBrew app module for media.ccc.de live streams and recordings with watch history and resume",
   "appName": "CCC TV",
   "packageType": "app",
